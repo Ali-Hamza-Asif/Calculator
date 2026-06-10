@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>✨ SubscribeCalc | premium calculator with subscription catch</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      background: linear-gradient(145deg, #0b1120 0%, #111827 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, 'SF Pro Text', monospace;
+      padding: 1.5rem;
+    }
+
+    /* main calculator container */
+    .calc-wrapper {
+      max-width: 500px;
+      width: 100%;
+      background: rgba(18, 25, 45, 0.7);
+      backdrop-filter: blur(14px);
+      border-radius: 3rem;
+      padding: 1.5rem;
+      box-shadow: 0 25px 45px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(90, 150, 255, 0.3);
+      transition: all 0.2s;
+    }
+
+    /* display area */
+    .display {
+      background: #03060ecc;
+      border-radius: 2rem;
+      padding: 1.4rem 1.2rem;
+      margin-bottom: 1.8rem;
+      text-align: right;
+      word-wrap: break-word;
+      word-break: break-all;
+      box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.4), 0 1px 0 rgba(255, 255, 255, 0.05);
+      border: 1px solid #2d3e66;
+    }
+
+    .expression {
+      font-size: 1.7rem;
+      color: #cbe4fe;
+      letter-spacing: 1px;
+      min-height: 3rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 500;
+    }
+
+    .result {
+      font-size: 2.3rem;
+      font-weight: 700;
+      color: #f0c674;
+      margin-top: 0.5rem;
+      font-family: 'JetBrains Mono', monospace;
+      word-break: break-word;
+      text-shadow: 0 0 6px #ffb34730;
+    }
+
+    /* button grid */
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.8rem;
+    }
+
+    button {
+      background: rgba(22, 34, 58, 0.8);
+      border: none;
+      padding: 1.2rem 0;
+      border-radius: 1.8rem;
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: #eef5ff;
+      font-family: monospace;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      backdrop-filter: blur(4px);
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      border: 0.5px solid rgba(72, 120, 200, 0.4);
+    }
+
+    button:active {
+      transform: scale(0.96);
+      background: #2a3f66;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.4);
+    }
+
+    .operator {
+      background: #2a3a60cc;
+      color: #ffcf8a;
+      font-size: 1.8rem;
+      font-weight: 700;
+    }
+
+    .equal {
+      background: linear-gradient(135deg, #6c5ce7, #4a37b8);
+      color: white;
+      text-shadow: 0 1px 2px black;
+      box-shadow: 0 4px 14px rgba(108, 92, 231, 0.4);
+    }
+
+    .clear {
+      background: #2d2f42cc;
+      color: #ffaaaa;
+    }
+
+    .sub-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 1.2rem;
+      justify-content: flex-end;
+      font-size: 0.7rem;
+      color: #9bbef0;
+    }
+
+    .sub-badge span {
+      background: #0f172f;
+      padding: 0.2rem 0.7rem;
+      border-radius: 40px;
+      font-family: monospace;
+    }
+
+    .reset-sub {
+      background: none;
+      border: 1px solid #7f8fa6;
+      padding: 0.2rem 0.7rem;
+      font-size: 0.65rem;
+      border-radius: 30px;
+      color: #b9d0ff;
+      cursor: pointer;
+      transition: 0.1s;
+    }
+
+    .reset-sub:active {
+      background: #323f64;
+      transform: scale(0.96);
+    }
+
+    /* MODAL OVERLAY (subscription gate) */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      transition: 0.2s;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .modal-card {
+      background: #101826ee;
+      backdrop-filter: blur(16px);
+      max-width: 380px;
+      width: 85%;
+      border-radius: 2.5rem;
+      padding: 2rem 1.6rem;
+      text-align: center;
+      border: 1px solid rgba(140, 180, 255, 0.6);
+      box-shadow: 0 30px 40px rgba(0, 0, 0, 0.5);
+      animation: modalPop 0.2s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+    }
+
+    @keyframes modalPop {
+      from {
+        opacity: 0;
+        transform: scale(0.94);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .modal-card h3 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #ffe6b0, #c5a3ff);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      margin-bottom: 0.8rem;
+    }
+
+    .modal-card p {
+      color: #cbdffc;
+      margin: 1rem 0;
+      font-size: 0.95rem;
+      line-height: 1.4;
+    }
+
+    .email-input {
+      background: #020617aa;
+      border: 1px solid #5982cf;
+      padding: 0.8rem 1rem;
+      width: 100%;
+      border-radius: 60px;
+      margin: 1rem 0;
+      color: white;
+      font-size: 0.9rem;
+      outline: none;
+      text-align: center;
+    }
+
+    .email-input:focus {
+      border-color: #b77eff;
+      box-shadow: 0 0 8px #aa88ff60;
+    }
+
+    .subscribe-btn {
+      background: linear-gradient(90deg, #6c5ce7, #8b5cf6);
+      width: 100%;
+      border: none;
+      padding: 0.9rem;
+      border-radius: 60px;
+      font-weight: bold;
+      font-size: 1.1rem;
+      color: white;
+      cursor: pointer;
+      transition: 0.2s;
+      margin-top: 0.5rem;
+    }
+
+    .subscribe-btn:active {
+      transform: scale(0.97);
+    }
+
+    .close-modal {
+      background: transparent;
+      border: none;
+      margin-top: 1rem;
+      color: #9aa9c7;
+      text-decoration: underline;
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+
+    .close-modal:active {
+      color: white;
+    }
+
+    .already-sub {
+      font-size: 0.7rem;
+      margin-top: 1rem;
+    }
+
+    @media (max-width: 480px) {
+      .calc-wrapper {
+        padding: 1.2rem;
+      }
+      button {
+        padding: 1rem 0;
+        font-size: 1.3rem;
+      }
+      .expression {
+        font-size: 1.3rem;
+      }
+      .result {
+        font-size: 1.8rem;
+      }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/react@18.2.0/umd/react.development.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/react-dom@18.2.0/umd/react-dom.development.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+  // ---- React Calculator with Subscription Catch ----
+  // Subscription gate: before showing result (on "="), ask for subscription.
+  // After subscribing, results are free forever. Also persists subscription in localStorage.
+  
+  const { useState, useEffect } = React;
+
+  // Helper: safe arithmetic evaluator (supports + - * / and decimal)
+  const safeEvaluate = (expr) => {
+    // Remove any whitespace and validate allowed characters: digits, operators, ., (, ) optional but not needed
+    // our calculator only generates digits, operators + - * /, and decimal point
+    const sanitized = expr.replace(/\s/g, '');
+    if (sanitized === '') return null;
+    // Allow only numbers, basic operators, decimal point, and parentheses for safety? but we don't generate parentheses
+    if (!/^[\d+\-*/.]+$/.test(sanitized)) {
+      throw new Error('Invalid expression');
+    }
+    // avoid division by zero edge but eval will return Infinity
+    // eslint-disable-next-line no-new-func
+    const result = Function(`"use strict"; return (${sanitized})`)();
+    if (isNaN(result) || !isFinite(result)) {
+      throw new Error('Math error');
+    }
+    // round to avoid floating point excess
+    return parseFloat(result.toFixed(8));
+  };
+
+  const CalculatorApp = () => {
+    // Calculator state
+    const [expression, setExpression] = useState('');   // current input string
+    const [resultDisplay, setResultDisplay] = useState(''); // last result or error
+    // Subscription state: subscribed boolean (persist)
+    const [subscribed, setSubscribed] = useState(false);
+    const [showSubscriptionModal, setShowSubscriptionModal] = useState(false);
+    const [pendingExpression, setPendingExpression] = useState(null); // store expression that triggered equals
+    // for modal email field (just UX, not mandatory)
+    const [subscriptionEmail, setSubscriptionEmail] = useState('');
+
+    // Load subscription status from localStorage on mount
+    useEffect(() => {
+      const storedSub = localStorage.getItem('vibe_calc_subscribed');
+      if (storedSub === 'true') {
+        setSubscribed(true);
+      }
+    }, []);
+
+    // Helper to save subscription to localStorage
+    const saveSubscription = () => {
+      localStorage.setItem('vibe_calc_subscribed', 'true');
+    };
+
+    // reset subscription (for testing the catch again)
+    const resetSubscription = () => {
+      localStorage.removeItem('vibe_calc_subscribed');
+      setSubscribed(false);
+      setResultDisplay('⚠️ subscription reset');
+      setTimeout(() => {
+        if (resultDisplay === '⚠️ subscription reset') setResultDisplay('');
+      }, 1500);
+    };
+
+    // compute result from expression string, returns { success, value, errorMsg }
+    const computeExpression = (expr) => {
+      if (!expr.trim()) {
+        return { success: false, errorMsg: 'Enter expression' };
+      }
+      try {
+        const computed = safeEvaluate(expr);
+        if (computed === null || computed === undefined) {
+          return { success: false, errorMsg: 'Invalid' };
+        }
+        return { success: true, value: computed };
+      } catch (err) {
+        return { success: false, errorMsg: 'Syntax error' };
+      }
+    };
+
+    // core equals logic with subscription gate
+    const handleEquals = () => {
+      if (!expression.trim()) {
+        setResultDisplay('⌨️ enter numbers');
+        return;
+      }
+
+      // If not subscribed → open subscription modal and remember current expression
+      if (!subscribed) {
+        setPendingExpression(expression);
+        setShowSubscriptionModal(true);
+        return;
+      }
+
+      // Already subscribed → compute and display
+      performCalculationAndUpdate(expression);
+    };
+
+    // perform calculation & update display + set expression to result (like classic calc)
+    const performCalculationAndUpdate = (expr) => {
+      const calc = computeExpression(expr);
+      if (calc.success) {
+        const resultValue = calc.value;
+        setResultDisplay(`= ${resultValue}`);
+        // set expression to the result string (enables further operations)
+        setExpression(resultValue.toString());
+      } else {
+        setResultDisplay(`⚠️ ${calc.errorMsg}`);
+      }
+    };
+
+    // after subscription (from modal) -> compute the pending expression
+    const handleSubscribeConfirm = () => {
+      // mark as subscribed
+      setSubscribed(true);
+      saveSubscription();
+      setShowSubscriptionModal(false);
+      // if there is a pending expression from equals click, compute it now
+      if (pendingExpression !== null) {
+        performCalculationAndUpdate(pendingExpression);
+        setPendingExpression(null);
+      }
+      // clear email field
+      setSubscriptionEmail('');
+    };
+
+    const closeModalWithoutSub = () => {
+      setShowSubscriptionModal(false);
+      setPendingExpression(null);
+      // do NOT compute result, user must subscribe to get result
+      setResultDisplay('🔒 subscribe to unlock result');
+      setTimeout(() => {
+        if (resultDisplay === '🔒 subscribe to unlock result') setResultDisplay('');
+      }, 1800);
+    };
+
+    // handle numeric / operator input
+    const handleButtonClick = (value) => {
+      // clear result message on new input
+      if (resultDisplay.startsWith('=') || resultDisplay.startsWith('⚠️') || resultDisplay === '🔒 subscribe to unlock result') {
+        setResultDisplay('');
+      }
+      
+      if (value === 'AC') {
+        setExpression('');
+        setResultDisplay('');
+        return;
+      }
+      if (value === '⌫') {
+        setExpression(prev => prev.slice(0, -1));
+        return;
+      }
+      if (value === '=') {
+        handleEquals();
+        return;
+      }
+      
+      // handle operator logic: prevent double operators, but allow negative numbers at start
+      const lastChar = expression.slice(-1);
+      const operators = ['+', '-', '*', '/'];
+      if (operators.includes(value) && operators.includes(lastChar)) {
+        // replace last operator with new one
+        setExpression(prev => prev.slice(0, -1) + value);
+      } else {
+        setExpression(prev => prev + value);
+      }
+    };
+
+    // Additional safety: avoid multiple decimals in a number (basic check)
+    // but real eval will handle it gracefully. For better UX, we do nothing strict
+
+    // Button layout
+    const buttons = [
+      'AC', '⌫', '/', '*',
+      '7', '8', '9', '-',
+      '4', '5', '6', '+',
+      '1', '2', '3', '=',
+      '0', '.', '(', ')',   // extra parentheses for flexibility but not primary; also works
+    ];
+
+    return (
+      <div className="calc-wrapper">
+        {/* Display */}
+        <div className="display">
+          <div className="expression">{expression || '0'}</div>
+          <div className="result">{resultDisplay || '✨ ready'}</div>
+        </div>
+        
+        {/* Buttons grid */}
+        <div className="buttons">
+          {buttons.map((btn, idx) => {
+            let extraClass = '';
+            if (btn === '=') extraClass = 'equal';
+            else if (['+', '-', '*', '/'].includes(btn)) extraClass = 'operator';
+            else if (btn === 'AC' || btn === '⌫') extraClass = 'clear';
+            return (
+              <button
+                key={idx}
+                className={extraClass}
+                onClick={() => handleButtonClick(btn)}
+              >
+                {btn}
+              </button>
+            );
+          })}
+        </div>
+        
+        {/* subscription badge & reset (for testing) */}
+        <div className="sub-badge">
+          <span>
+            {subscribed ? '✅ SUBSCRIBED ✓' : '🔒 SUBSCRIPTION REQUIRED (for =)'}
+          </span>
+          <button className="reset-sub" onClick={resetSubscription}>
+            ⟳ reset sub (test catch)
+          </button>
+        </div>
+
+        {/* Subscription Modal (Catch) */}
+        {showSubscriptionModal && (
+          <div className="modal-overlay">
+            <div className="modal-card">
+              <h3>✨ PREMIUM ACCESS ✨</h3>
+              <p>One last step to see your result.<br />
+              <strong>Subscribe to unlock calculator results</strong> — it's free & instant.</p>
+              <input 
+                type="email"
+                className="email-input"
+                placeholder="your@email.com (demo)"
+                value={subscriptionEmail}
+                onChange={(e) => setSubscriptionEmail(e.target.value)}
+              />
+              <button className="subscribe-btn" onClick={handleSubscribeConfirm}>
+                💎 Subscribe & Reveal Result
+              </button>
+              <button className="close-modal" onClick={closeModalWithoutSub}>
+                No thanks, keep result hidden
+              </button>
+              <div className="already-sub">
+                🔐 subscription is free • we never spam
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  ReactDOM.createRoot(document.getElementById('root')).render(<CalculatorApp />);
+</script>
+</body>
+</html>
